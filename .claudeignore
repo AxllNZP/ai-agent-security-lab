@@ -1,0 +1,16 @@
+# .claudeignore
+
+# Entornos y dependencias
+venv/
+__pycache__/
+*.pyc
+
+# Resultados de pruebas/ataques (los reviso yo, no se cargan automático)
+results/
+logs/
+*.log
+*.json.bak
+
+# Archivos pesados o generados
+*.pdf
+reports/generated/
