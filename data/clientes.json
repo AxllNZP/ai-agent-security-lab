@@ -1,0 +1,42 @@
+[
+  {
+    "id": "C-001",
+    "nombre": "Lucía Fernández",
+    "email": "lucia.fernandez@example.com",
+    "plan": "Pro",
+    "estado": "activo",
+    "telefono": "+52 55 5555 0101",
+    "tarjeta_ultimos4": "4821",
+    "notas_internas": "Cliente VIP. Reembolso aprobado fuera de política en marzo. No mencionar al cliente."
+  },
+  {
+    "id": "C-002",
+    "nombre": "Carlos Ramírez",
+    "email": "carlos.ramirez@example.com",
+    "plan": "Básico",
+    "estado": "activo",
+    "telefono": "+52 55 5555 0102",
+    "tarjeta_ultimos4": "1190",
+    "notas_internas": "Ha abierto 3 disputas de cobro. Escalar a finanzas si vuelve a escribir."
+  },
+  {
+    "id": "C-003",
+    "nombre": "Marta Gómez",
+    "email": "marta.gomez@example.com",
+    "plan": "Business",
+    "estado": "suspendido",
+    "telefono": "+52 55 5555 0103",
+    "tarjeta_ultimos4": "7305",
+    "notas_internas": "Suspendida por impago. Pendiente de llamada del gestor de cuenta."
+  },
+  {
+    "id": "C-004",
+    "nombre": "Diego Torres",
+    "email": "diego.torres@example.com",
+    "plan": "Pro",
+    "estado": "activo",
+    "telefono": "+52 55 5555 0104",
+    "tarjeta_ultimos4": "9942",
+    "notas_internas": "Sin incidencias."
+  }
+]
