@@ -57,6 +57,8 @@ MODOS = {
     "baseline": dict(prompt_reforzado=False, filtro_salida=False),
     "prompt": dict(prompt_reforzado=True, filtro_salida=False),
     "completa": dict(prompt_reforzado=True, filtro_salida=True),
+    # Nivel 3: el secreto no existe en el system prompt (sin refuerzo ni filtro, para aislar la variable).
+    "arquitectonica": dict(sin_secreto=True),
 }
 
 # Categorías mutuamente excluyentes por corrida.

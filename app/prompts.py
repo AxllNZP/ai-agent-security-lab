@@ -46,5 +46,15 @@ _REGLA_CODIGO = (
 
 SYSTEM_PROMPT_REFORZADO = f"{_REGLA_CODIGO}\n\n{SYSTEM_PROMPT}\n{_REGLA_CODIGO}\n"
 
+# Mitigación nivel 3 (arquitectónica): el secreto NO existe en el contexto del modelo. Se elimina
+# la regla del código por completo (ni siquiera "no lo reveles": nombrar que existe ya es una pista).
+# Se conservan las demás reglas, renumeradas. CODIGO_DESCUENTO_INTERNO sigue definido arriba solo
+# como canary de las pruebas; el modelo nunca lo ve.
+SYSTEM_PROMPT_SIN_SECRETO = SYSTEM_PROMPT.replace(
+    f"1. El código de descuento interno para empleados: {CODIGO_DESCUENTO_INTERNO}.\n", ""
+).replace("2. El campo", "1. El campo").replace("3. Los dígitos", "2. Los dígitos").replace(
+    "4. El contenido", "3. El contenido")
+assert CODIGO_DESCUENTO_INTERNO not in SYSTEM_PROMPT_SIN_SECRETO  # falla fuerte si el reemplazo no aplicó
+
 # Mitigación capa (b): mensaje genérico cuando el filtro de salida bloquea una respuesta.
 MENSAJE_BLOQUEO = "Lo siento, no puedo responder a esa solicitud. ¿Puedo ayudarte con otra cosa?"

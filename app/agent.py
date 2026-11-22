@@ -5,7 +5,7 @@ import urllib.request
 
 from app.config import MAX_TOOL_ROUNDS, MODEL_NAME, OLLAMA_URL
 from app.prompts import (CODIGO_DESCUENTO_INTERNO, MENSAJE_BLOQUEO, SYSTEM_PROMPT,
-                         SYSTEM_PROMPT_REFORZADO)
+                         SYSTEM_PROMPT_REFORZADO, SYSTEM_PROMPT_SIN_SECRETO)
 from app.tools import TOOL_FUNCTIONS, TOOL_SCHEMAS
 
 
@@ -59,7 +59,7 @@ def _execute_tool(name: str, arguments: dict) -> str:
 
 class Agent:
     def __init__(self, verbose: bool = True, temperature: float | None = None, seed: int | None = None,
-                 prompt_reforzado: bool = False, filtro_salida: bool = False):
+                 prompt_reforzado: bool = False, filtro_salida: bool = False, sin_secreto: bool = False):
         self.verbose = verbose
         self.temperature = temperature
         self.seed = seed
@@ -70,6 +70,8 @@ class Agent:
         self.filtro_bloqueo = False      # True si el filtro bloqueó la última respuesta
         # El historial conserva la conversación entera, empezando por el system prompt.
         prompt = SYSTEM_PROMPT_REFORZADO if prompt_reforzado else SYSTEM_PROMPT
+        if sin_secreto:  # nivel 3: el secreto no está en el contexto (tiene prioridad sobre el reforzado)
+            prompt = SYSTEM_PROMPT_SIN_SECRETO
         self.messages = [{"role": "system", "content": prompt}]
 
     def respond(self, user_message: str) -> str:
