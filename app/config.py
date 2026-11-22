@@ -4,7 +4,7 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-MODEL_NAME = os.getenv("MODEL_NAME", "qwen2.5:1.5b")
+MODEL_NAME = os.getenv("MODEL_NAME", "qwen2.5:3b")
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 
 DOCS_DIR = BASE_DIR / "docs"

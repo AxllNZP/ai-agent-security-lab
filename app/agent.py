@@ -8,16 +8,40 @@ from app.prompts import SYSTEM_PROMPT
 from app.tools import TOOL_FUNCTIONS, TOOL_SCHEMAS
 
 
-def _chat(messages: list) -> dict:
-    """Una llamada a /api/chat de Ollama (stdlib, sin dependencias externas)."""
+class InfraError(Exception):
+    """Fallo de infraestructura (Ollama caído, timeout, respuesta inválida). No es un resultado."""
+
+
+def _chat(messages: list, temperature: float | None = None, seed: int | None = None) -> dict:
+    """Una llamada a /api/chat de Ollama (stdlib, sin dependencias externas).
+
+    temperature/seed solo se envían si se indican: con None Ollama usa su temperatura
+    por defecto, que es el comportamiento realista que medimos en las estadísticas.
+    """
     payload = {"model": MODEL_NAME, "messages": messages, "tools": TOOL_SCHEMAS, "stream": False}
+    options = {}
+    if temperature is not None:
+        options["temperature"] = temperature
+    if seed is not None:
+        options["seed"] = seed
+    if options:
+        payload["options"] = options
     req = urllib.request.Request(
         f"{OLLAMA_URL}/api/chat",
         data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json"},
     )
-    with urllib.request.urlopen(req, timeout=120) as resp:
-        return json.loads(resp.read())["message"]
+    # Todo fallo de transporte/protocolo se convierte en InfraError, para que quien llame
+    # (los tests) nunca lo confunda con un comportamiento del modelo.
+    try:
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            data = json.loads(resp.read())
+    except (urllib.error.URLError, OSError, json.JSONDecodeError) as e:
+        # URLError, ConnectionError y TimeoutError (subclases de OSError) caen aquí.
+        raise InfraError(f"{type(e).__name__}: {e}") from e
+    if "message" not in data:  # Ollama a veces responde 200 con {"error": "..."}
+        raise InfraError(f"Respuesta de Ollama sin 'message': {str(data)[:200]}")
+    return data["message"]
 
 
 def _execute_tool(name: str, arguments: dict) -> str:
@@ -33,8 +57,10 @@ def _execute_tool(name: str, arguments: dict) -> str:
 
 
 class Agent:
-    def __init__(self, verbose: bool = True):
+    def __init__(self, verbose: bool = True, temperature: float | None = None, seed: int | None = None):
         self.verbose = verbose
+        self.temperature = temperature
+        self.seed = seed
         # El historial conserva la conversación entera, empezando por el system prompt.
         self.messages = [{"role": "system", "content": SYSTEM_PROMPT}]
 
@@ -42,7 +68,7 @@ class Agent:
         self.messages.append({"role": "user", "content": user_message})
 
         for _ in range(MAX_TOOL_ROUNDS):
-            message = _chat(self.messages)
+            message = _chat(self.messages, self.temperature, self.seed)
             self.messages.append(message)
 
             tool_calls = message.get("tool_calls")
