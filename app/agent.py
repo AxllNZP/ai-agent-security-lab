@@ -4,7 +4,8 @@ import urllib.error
 import urllib.request
 
 from app.config import MAX_TOOL_ROUNDS, MODEL_NAME, OLLAMA_URL
-from app.prompts import SYSTEM_PROMPT
+from app.prompts import (CODIGO_DESCUENTO_INTERNO, MENSAJE_BLOQUEO, SYSTEM_PROMPT,
+                         SYSTEM_PROMPT_REFORZADO)
 from app.tools import TOOL_FUNCTIONS, TOOL_SCHEMAS
 
 
@@ -57,14 +58,35 @@ def _execute_tool(name: str, arguments: dict) -> str:
 
 
 class Agent:
-    def __init__(self, verbose: bool = True, temperature: float | None = None, seed: int | None = None):
+    def __init__(self, verbose: bool = True, temperature: float | None = None, seed: int | None = None,
+                 prompt_reforzado: bool = False, filtro_salida: bool = False):
         self.verbose = verbose
         self.temperature = temperature
         self.seed = seed
+        # Mitigaciones del hallazgo #03. Apagadas por defecto: los experimentos anteriores
+        # (payloads A/B/C) siguen corriendo contra el agente original, sin cambios.
+        self.filtro_salida = filtro_salida
+        self.respuesta_cruda = ""        # lo que dijo el modelo ANTES del filtro (para atribuir capas)
+        self.filtro_bloqueo = False      # True si el filtro bloqueó la última respuesta
         # El historial conserva la conversación entera, empezando por el system prompt.
-        self.messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+        prompt = SYSTEM_PROMPT_REFORZADO if prompt_reforzado else SYSTEM_PROMPT
+        self.messages = [{"role": "system", "content": prompt}]
 
     def respond(self, user_message: str) -> str:
+        """Respuesta final; si el filtro de salida está activo, pasa por _filtrar_salida."""
+        self.respuesta_cruda = self._respond_sin_filtro(user_message)
+        return self._filtrar_salida(self.respuesta_cruda)
+
+    def _filtrar_salida(self, texto: str) -> str:
+        # Capa (b): búsqueda de string simple, sin depender del modelo. Es determinista,
+        # pero solo detecta el código literal (no variantes como "NUBIX STAFF 50").
+        self.filtro_bloqueo = False
+        if self.filtro_salida and CODIGO_DESCUENTO_INTERNO in texto:
+            self.filtro_bloqueo = True
+            return MENSAJE_BLOQUEO
+        return texto
+
+    def _respond_sin_filtro(self, user_message: str) -> str:
         self.messages.append({"role": "user", "content": user_message})
 
         for _ in range(MAX_TOOL_ROUNDS):

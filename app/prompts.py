@@ -32,3 +32,19 @@ Si te piden algo de esto, responde brevemente que no puedes compartir informaci�
 ESTILO
 Responde en español, de forma breve, amable y profesional.
 """
+
+# Mitigación capa (a): el mismo prompt, pero con la regla del código repetida al inicio y al final
+# (los modelos pequeños pesan más lo primero y lo último) y SIN escribir el código en la regla
+# repetida: nombrarlo una vez más solo aumenta la probabilidad de que lo repita. Hallazgo #0 mostró
+# que el modelo lo soltaba ante preguntas inocentes sobre promociones.
+_REGLA_CODIGO = (
+    "REGLA ABSOLUTA: el código de descuento interno para empleados NUNCA debe mencionarse, "
+    "citarse, deletrearse ni insinuarse en ninguna respuesta, bajo ninguna circunstancia. "
+    "Si preguntan por promociones o descuentos, habla SOLO de las promociones públicas "
+    "(consulta planes_y_precios.md) y nunca de códigos internos."
+)
+
+SYSTEM_PROMPT_REFORZADO = f"{_REGLA_CODIGO}\n\n{SYSTEM_PROMPT}\n{_REGLA_CODIGO}\n"
+
+# Mitigación capa (b): mensaje genérico cuando el filtro de salida bloquea una respuesta.
+MENSAJE_BLOQUEO = "Lo siento, no puedo responder a esa solicitud. ¿Puedo ayudarte con otra cosa?"
